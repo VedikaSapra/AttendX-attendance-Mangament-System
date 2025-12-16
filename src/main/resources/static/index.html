@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AttendX | Attendance System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            display: flex;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            width: 900px;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2a5298;
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #1e3c72;
+        }
+
+        label {
+            font-weight: 600;
+            margin-top: 10px;
+            display: block;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        button {
+            margin-top: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .output {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f7f9fc;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 13px;
+        }
+
+        .row {
+            padding: 6px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .present {
+            color: green;
+            font-weight: bold;
+        }
+
+        .absent {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>AttendX – Attendance Dashboard</h1>
+
+    <div class="grid">
+
+        <!-- MARK ATTENDANCE -->
+        <div class="card">
+            <h3>Mark Attendance</h3>
+            <form id="markForm">
+                <label>Roll No</label>
+                <input id="roll" required>
+
+                <label>Name</label>
+                <input id="name" required>
+
+                <label>Status</label>
+                <select id="status">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                </select>
+
+                <button type="submit">Mark</button>
+            </form>
+        </div>
+
+        <!-- GET ALL -->
+        <div class="card">
+            <h3>Get All Attendance</h3>
+            <button onclick="getAll()">Fetch All</button>
+            <div class="output" id="allOutput"></div>
+        </div>
+
+        <!-- GET BY ROLL -->
+        <div class="card">
+            <h3>Get By Roll</h3>
+            <input id="rollSearch" placeholder="Enter roll number">
+            <button onclick="getByRoll()">Search</button>
+            <div class="output" id="rollOutput"></div>
+        </div>
+
+        <!-- GET BY DATE -->
+        <div class="card">
+            <h3>Get By Date</h3>
+            <input type="date" id="dateSearch">
+            <button onclick="getByDate()">Search</button>
+            <div class="output" id="dateOutput"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    async function getAll() {
+        const res = await fetch('/attendance/all');
+        const data = await res.json();
+        render(data, 'allOutput');
+    }
+
+    async function getByRoll() {
+        const roll = document.getElementById('rollSearch').value;
+        const res = await fetch(`/attendance/student/${roll}`);
+        const data = await res.json();
+        render(data, 'rollOutput');
+    }
+
+    async function getByDate() {
+        const date = document.getElementById('dateSearch').value;
+        const res = await fetch(`/attendance/date/${date}`);
+        const data = await res.json();
+        render(data, 'dateOutput');
+    }
+
+    function render(data, targetId) {
+        const box = document.getElementById(targetId);
+        box.innerHTML = '';
+        if (data.length === 0) {
+            box.innerHTML = '<div class="row">No records found</div>';
+            return;
+        }
+        data.forEach(d => {
+            box.innerHTML += `
+                <div class="row">
+                    ${d.studentRoll} - ${d.studentName} |
+                    <span class="${d.status === 'Present' ? 'present' : 'absent'}">
+                        ${d.status}
+                    </span> |
+                    ${d.date}
+                </div>
+            `;
+        });
+    }
+
+    document.getElementById('markForm').addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const payload = {
+        studentRoll: document.getElementById('roll').value,
+        studentName: document.getElementById('name').value,
+        status: document.getElementById('status').value
+    };
+
+    console.log("Sending:", payload);
+
+    await fetch('/attendance/mark', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    alert("Attendance marked");
+    window.location.reload();
+});
+
+</script>
+
+</body>
+</html>

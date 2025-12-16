@@ -1,0 +1,10 @@
+
+# Auto normalize all text files
+* text=auto
+
+# Force LF for these
+*.sh text eol=lf
+*.yml text eol=lf
+
+# Force CRLF for Windows scripts
+*.bat text eol=crlf
